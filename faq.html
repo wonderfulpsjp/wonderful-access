@@ -55,7 +55,8 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:26px 16px 12px}
 
 <main>
 
-<!-- 質問を増やすときは、<details> から </details> までをコピーして書き換えてください -->
+<!-- 質問と回答はスプレッドシート「よくある質問ページ 編集用」で編集します（このファイルは触らなくてOK）。
+     下の内容は、スプレッドシートを読み込めなかったときに表示される予備です。 -->
 
 <section id="reserve">
 <h2>ご予約・ご相談</h2>
@@ -187,6 +188,59 @@ footer{text-align:center;color:var(--sub);font-size:13px;padding:26px 16px 12px}
 <footer>© ワンダフル美容外科 / Wonderful Plastic Surgery</footer>
 
 <div class="cta"><a href="https://lin.ee/ocOf9ru">解決しない場合はLINEで質問する</a></div>
+
+<script>
+(function(){
+  var ID='12wk3STYx_wPvBBhO0TBJh2L9av-pjKyqn7Dta0nUCrw', TAB='FAQ';
+  var main=document.querySelector('main'), chips=document.querySelector('nav div'), finished=false;
+  function esc(t){return t.replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+  function link(u,t){return'<a href="'+u+'">'+t+'</a>'}
+  // **太字**、[文字](リンク)、そのまま貼ったURL
+  function inline(t){
+    var keep=[];
+    function hold(h){keep.push(h);return'\u0001'+(keep.length-1)+'\u0001'}
+    t=esc(t)
+      .replace(/\[([^\]]+)\]\(((?:https?:\/\/|tel:)[^\s)]+)\)/g,function(m,a,u){return hold(link(u,a))})
+      .replace(/https?:\/\/[A-Za-z0-9\-._~:\/?#@!$&*+,;=%]+/g,function(u){return hold(link(u,u))})
+      .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    return t.replace(/\u0001(\d+)\u0001/g,function(m,i){return keep[i]});
+  }
+  function answer(t){
+    var h='',list=false;
+    t.split(/\r?\n/).forEach(function(l){
+      l=l.trim(); if(!l)return;
+      var li=/^[・•]/.test(l);
+      if(li!==list){h+=li?'<ul>':'</ul>';list=li}
+      if(li)h+='<li>'+inline(l.slice(1).trim())+'</li>';
+      else if(/^[！!]/.test(l))h+='<p class="warn">'+inline(l.slice(1).trim())+'</p>';
+      else h+='<p>'+inline(l)+'</p>';
+    });
+    return h+(list?'</ul>':'');
+  }
+  window.faqLoaded=function(res){
+    if(finished||!res||res.status==='error'||!res.table)return;
+    var order=[],groups={};
+    res.table.rows.forEach(function(r){
+      var v=[0,1,2,3].map(function(i){var c=r.c&&r.c[i];return c&&c.v!=null?String(c.v).trim():''});
+      if(v[0]!=='表示'||!v[1]||!v[2]||!v[3])return;
+      if(!groups[v[1]]){groups[v[1]]=[];order.push(v[1])}
+      groups[v[1]].push(v);
+    });
+    if(!order.length)return;
+    // 読んでいる途中で画面が動かないよう、もう質問を開いていたら差し替えない
+    if(main.querySelector('details[open]'))return;
+    finished=true;
+    main.innerHTML=order.map(function(g,i){
+      return'<section id="c'+i+'"><h2>'+esc(g)+'</h2>'+groups[g].map(function(v){
+        return'<details><summary>'+esc(v[2])+'</summary><div class="a">'+answer(v[3])+'</div></details>'}).join('')+'</section>'}).join('');
+    chips.innerHTML=order.map(function(g,i){return'<a href="#c'+i+'">'+esc(g)+'</a>'}).join('');
+  };
+  var s=document.createElement('script');
+  s.async=true;
+  s.src='https://docs.google.com/spreadsheets/d/'+ID+'/gviz/tq?sheet='+encodeURIComponent(TAB)+'&range=A1:D300&headers=1&tqx=responseHandler:faqLoaded&t='+Date.now();
+  document.body.appendChild(s);
+})();
+</script>
 
 </body>
 </html>
